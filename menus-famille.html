@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>À table cette semaine</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap');
+
+  :root{
+    --paper:#F1EFE2; --card:#FBF8EF; --pine:#33503F; --pine-dark:#22352A;
+    --ochre:#C98A2C; --berry:#8C3F4D; --sky:#5D7A8C; --ink:#2A2D24;
+    --ink-soft:#6b6a5c; --line:#DCD6BF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:'Figtree',sans-serif;}
+  .disp{font-family:'Lora',serif;}
+  .mono{font-family:'IBM Plex Mono',monospace;letter-spacing:.03em;}
+  button{font-family:inherit;cursor:pointer;}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
+    outline:2px solid var(--pine); outline-offset:2px;
+  }
+  input,textarea{font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);width:100%;}
+  #shell{max-width:980px;margin:24px auto;background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 2px 18px rgba(42,45,36,.08);}
+  header.top{padding:20px 20px 16px;background:var(--pine);color:#F1EFE2;}
+  header.top h1{font-size:24px;font-weight:600;margin:0;}
+  header.top .sub{font-size:11px;opacity:.75;margin:4px 0 0;text-transform:uppercase;}
+  .toggle-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;}
+  .switch-label{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:13px;font-weight:500;}
+  .switch{width:40px;height:22px;border-radius:11px;position:relative;background:rgba(255,255,255,.25);transition:background .15s;flex-shrink:0;}
+  .switch.on{background:var(--ochre);}
+  .switch .knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s;}
+  .switch.on .knob{left:20px;}
+  .weeknav{display:flex;align-items:center;gap:10px;margin-top:16px;}
+  .weeknav button{background:rgba(255,255,255,.12);border:none;border-radius:8px;padding:6px;color:#fff;display:flex;}
+  .weeknav .label{background:rgba(255,255,255,.12);border:none;border-radius:8px;padding:6px 12px;color:#fff;font-size:13px;}
+  nav.tabs{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--paper);}
+  nav.tabs button{display:flex;align-items:center;gap:6px;padding:12px 14px;background:none;border:none;border-bottom:2px solid transparent;color:var(--ink-soft);font-weight:600;font-size:14px;}
+  nav.tabs button.active{border-bottom-color:var(--pine);color:var(--pine);}
+  nav.tabs .count{font-size:11px;background:var(--pine);color:#fff;border-radius:10px;padding:1px 6px;font-family:'IBM Plex Mono',monospace;}
+  main{padding:20px;}
+  .toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center;}
+  .search-wrap{position:relative;flex:1 1 220px;}
+  .search-wrap svg{position:absolute;left:10px;top:11px;color:var(--ink-soft);}
+  .search-wrap input{padding-left:30px;}
+  .btn{border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;border:1.5px solid var(--line);background:#fff;color:var(--ink);display:inline-flex;align-items:center;gap:6px;}
+  .btn.primary{background:var(--pine);color:#fff;border-color:var(--pine);}
+  .btn.chip{border-radius:20px;}
+  .btn.chip.on{background:var(--pine);color:#fff;border-color:var(--pine);}
+  .btn.quiet{background:none;border:none;color:var(--ink-soft);padding:2px;}
+  .days-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;}
+  .day-col{min-width:150px;flex:1 0 150px;}
+  .day-title{margin-bottom:8px;}
+  .day-title .dname{font-family:'Lora',serif;font-size:15px;font-weight:600;}
+  .day-title .ddate{font-size:11px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;}
+  .slot-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:88px;margin-bottom:8px;}
+  .slot-card .slabel{font-size:10px;color:var(--ink-soft);text-transform:uppercase;margin-bottom:6px;font-family:'IBM Plex Mono',monospace;}
+  .slot-card .rname{background:none;border:none;padding:0;text-align:left;font-size:13px;font-weight:600;color:var(--ink);line-height:1.3;display:block;width:100%;}
+  .slot-actions{display:flex;justify-content:space-between;align-items:center;margin-top:8px;}
+  .empty-slot{display:flex;align-items:center;gap:6px;background:none;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;color:var(--ink-soft);font-size:12.5px;width:100%;}
+  .dots{display:flex;gap:4px;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0;}
+  .dot.off{border:1px solid var(--line);}
+  .time-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;border-radius:20px;padding:1px 6px;font-family:'IBM Plex Mono',monospace;border:1px solid var(--line);color:var(--ink-soft);}
+  .time-badge.quick{background:var(--pine);color:#fff;border:none;padding:2px 7px;font-weight:700;}
+  .recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;}
+  .recipe-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;}
+  .recipe-card .rname{font-weight:600;font-size:13.5px;margin-bottom:8px;}
+  .recipe-card .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .course-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:pointer;margin-bottom:6px;}
+  .course-item.checked{opacity:.55;}
+  .course-check{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .course-item.checked .course-check{background:var(--pine);border-color:var(--pine);}
+  .course-item .cname{font-size:13.5px;flex:1;}
+  .course-item.checked .cname{text-decoration:line-through;}
+  .course-item .cqty{font-size:12px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;}
+  .empty-state{text-align:center;padding:40px 0;color:var(--ink-soft);}
+  .overlay{position:fixed;inset:0;background:rgba(42,45,36,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;}
+  .modal{background:var(--paper);border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:85vh;overflow-y:auto;position:relative;}
+  .modal.wide{max-width:520px;}
+  .modal h2{font-family:'Lora',serif;font-size:17px;font-weight:600;margin:0;}
+  .modal .close-x{background:none;border:none;color:var(--ink-soft);}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .picker-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:8px;border:1px solid var(--line);margin-bottom:6px;}
+  .picker-row .rname{background:none;border:none;padding:0;text-align:left;flex:1;font-size:13.5px;font-weight:600;color:var(--ink);}
+  .picker-row .fullmatch{font-size:11px;color:var(--pine);margin-top:2px;}
+  .adapt-box{background:rgba(93,122,140,.12);border-radius:8px;padding:9px 12px;margin-bottom:14px;font-size:12.5px;}
+  .modal h3.section{font-size:11px;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px;font-family:'IBM Plex Mono',monospace;}
+  .modal ul, .modal ol{margin:0 0 16px;padding-left:18px;font-size:13.5px;line-height:1.7;}
+  .form-row{display:flex;gap:6px;margin-bottom:6px;}
+  .chip-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+  .profile-chip{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:12.5px;font-weight:600;}
+  .profile-chip.on{color:#fff;border-color:transparent;}
+  .field-label{font-size:12px;font-weight:600;display:block;margin-bottom:4px;}
+  .error-msg{color:var(--berry);font-size:12.5px;margin-bottom:10px;}
+  .form-actions{display:flex;justify-content:flex-end;gap:8px;}
+
+  #print-area{display:none;}
+  body.printing #shell,body.printing .overlay{display:none !important;}
+  body.printing #print-area{display:block !important;}
+  .print-doc{font-family:'Figtree',sans-serif;color:#111;padding:10px;}
+  .print-doc h1{font-family:'Lora',serif;font-size:22px;margin:0 0 4px;}
+  .print-doc .print-sub{font-size:12px;color:#555;margin-bottom:18px;}
+  .print-cal{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .print-day{border-bottom:1px solid #ccc;padding-bottom:8px;}
+  .print-day .pdname{font-family:'Lora',serif;font-weight:600;font-size:14px;}
+  .print-day .pdslot{font-size:13px;margin:4px 0 0 10px;}
+  .print-recipe{page-break-after:always;padding-top:10px;}
+  .print-recipe:last-child{page-break-after:auto;}
+  .print-recipe h2{font-family:'Lora',serif;font-size:19px;margin:0 0 6px;}
+  .print-recipe .padapt{background:#f0f0f0;border-radius:6px;padding:8px 10px;font-size:12.5px;margin-bottom:12px;}
+  .print-course-item{display:flex;align-items:center;gap:10px;font-size:14px;padding:5px 0;border-bottom:1px solid #eee;}
+  .print-checkbox{width:14px;height:14px;border:1.5px solid #333;flex-shrink:0;display:inline-block;}
+  @media print{
+    @page{margin:16mm;}
+  }
+</style>
+</head>
+<body>
+<div id="shell">
+  <header class="top" id="app-header"></header>
+  <nav class="tabs" id="app-tabs"></nav>
+  <main id="app-content"></main>
+</div>
+<div id="modal-layer"></div>
+<div id="print-area"></div>
+
+<script>
+/* ============================================================ */
+/*  Données                                                       */
+/* ============================================================ */
+const QUICK_THRESHOLD = 20;
+
+const PROFILES = {
+  bebe:   { label:'Bébé',   full:'Bébé (19 mois)',    color:'#5D7A8C' },
+  enfant: { label:'Aîné·e', full:'L’aîné·e (12 ans)', color:'#C98A2C' },
+  adultes:{ label:'Adultes',full:'Adultes',           color:'#8C3F4D' },
+};
+const PROFILE_ORDER = ['bebe','enfant','adultes'];
+
+const DAY_CONFIG = [
+  { key:'lun', label:'Lundi',    slots:['diner'] },
+  { key:'mar', label:'Mardi',    slots:['diner'] },
+  { key:'mer', label:'Mercredi', slots:['diner'] },
+  { key:'jeu', label:'Jeudi',    slots:['diner'] },
+  { key:'ven', label:'Vendredi', slots:['diner'] },
+  { key:'sam', label:'Samedi',   slots:['midi','diner'] },
+  { key:'dim', label:'Dimanche', slots:['midi','diner'] },
+];
+const SLOT_LABEL = { midi:'Midi', diner:'Dîner' };
+
+const DEFAULT_RECIPES = [
+  { id:'r1', nom:'Poulet rôti, purée de carottes', profils:['bebe','enfant','adultes'], tempsMin:75,
+    adaptationBebe:'Mixer un peu de blanc avec la purée, sans sel ni jus.',
+    ingredients:[{n:'Poulet entier',q:'1.2',u:'kg'},{n:'Carottes',q:'800',u:'g'},{n:'Beurre',q:'30',u:'g'},{n:'Lait',q:'100',u:'ml'},{n:'Thym',q:'2',u:'branches'},{n:'Ail',q:'2',u:'gousses'}],
+    etapes:['Préchauffer le four à 200°C.','Enfourner le poulet avec thym et ail, environ 1h.','Cuire les carottes à l’eau puis mixer avec beurre et lait.'] },
+  { id:'r2', nom:'Dahl de lentilles corail', profils:['bebe','enfant','adultes'], tempsMin:25,
+    adaptationBebe:'Mixer sans piment, sans sel ajouté.',
+    ingredients:[{n:'Lentilles corail',q:'300',u:'g'},{n:'Lait de coco',q:'400',u:'ml'},{n:'Oignon',q:'1',u:'pièce'},{n:'Curcuma',q:'1',u:'c.à.c'},{n:'Cumin',q:'1',u:'c.à.c'},{n:'Tomates concassées',q:'200',u:'g'}],
+    etapes:['Faire revenir l’oignon et les épices.','Ajouter lentilles, tomates et lait de coco.','Cuire 20 min à couvert.'] },
+  { id:'r3', nom:'Pâtes bolognaise maison', profils:['bebe','enfant','adultes'], tempsMin:30,
+    adaptationBebe:'Pâtes bien cuites coupées petit, sauce sans sel ajouté.',
+    ingredients:[{n:'Pâtes',q:'400',u:'g'},{n:'Bœuf haché',q:'400',u:'g'},{n:'Tomates concassées',q:'400',u:'g'},{n:'Oignon',q:'1',u:'pièce'},{n:'Carotte',q:'1',u:'pièce'},{n:'Parmesan',q:'50',u:'g'}],
+    etapes:['Faire revenir oignon, carotte et viande.','Ajouter les tomates, mijoter 25 min.','Servir sur les pâtes avec le parmesan.'] },
+  { id:'r4', nom:'Gratin de courgettes et pommes de terre', profils:['bebe','enfant','adultes'], tempsMin:45,
+    adaptationBebe:'Écraser une portion, sans le dessus gratiné trop salé.',
+    ingredients:[{n:'Courgettes',q:'600',u:'g'},{n:'Pommes de terre',q:'500',u:'g'},{n:'Crème fraîche',q:'200',u:'ml'},{n:'Gruyère râpé',q:'100',u:'g'},{n:'Ail',q:'1',u:'gousse'}],
+    etapes:['Couper et pré-cuire les légumes 10 min.','Disposer en plat, napper de crème.','Gratiner 30 min à 180°C.'] },
+  { id:'r5', nom:'Saumon vapeur, riz, brocolis', profils:['bebe','enfant','adultes'], tempsMin:25,
+    adaptationBebe:'Écraser saumon et brocolis à la fourchette, sans sel.',
+    ingredients:[{n:'Filets de saumon',q:'4',u:'pièces'},{n:'Riz',q:'300',u:'g'},{n:'Brocolis',q:'500',u:'g'},{n:'Citron',q:'1',u:'pièce'}],
+    etapes:['Cuire le riz.','Cuire le saumon et les brocolis à la vapeur, 12 min.','Servir avec un trait de citron.'] },
+  { id:'r6', nom:'Soupe de légumes de saison', profils:['bebe','enfant','adultes'], tempsMin:30,
+    adaptationBebe:'Mixer très fin, sans sel ni cube de bouillon.',
+    ingredients:[{n:'Poireaux',q:'2',u:'pièces'},{n:'Pommes de terre',q:'3',u:'pièces'},{n:'Carottes',q:'3',u:'pièces'},{n:'Bouillon de légumes',q:'1',u:'litre'}],
+    etapes:['Éplucher et couper les légumes.','Cuire 25 min dans le bouillon.','Mixer.'] },
+  { id:'r7', nom:'Omelette aux herbes, salade verte', profils:['bebe','enfant','adultes'], tempsMin:12,
+    adaptationBebe:'Petite part bien cuite, sans sel, coupée en morceaux.',
+    ingredients:[{n:'Œufs',q:'6',u:'pièces'},{n:'Ciboulette',q:'1',u:'botte'},{n:'Salade verte',q:'1',u:'pièce'},{n:'Vinaigrette',q:'2',u:'c.à.s'}],
+    etapes:['Battre les œufs avec les herbes.','Cuire à la poêle.','Servir avec la salade.'] },
+  { id:'r8', nom:'Curry de légumes au lait de coco', profils:['enfant','adultes'], tempsMin:30,
+    adaptationBebe:'',
+    ingredients:[{n:'Pommes de terre',q:'400',u:'g'},{n:'Chou-fleur',q:'1',u:'pièce'},{n:'Pois chiches',q:'400',u:'g'},{n:'Lait de coco',q:'400',u:'ml'},{n:'Pâte de curry doux',q:'2',u:'c.à.s'}],
+    etapes:['Faire revenir la pâte de curry.','Ajouter légumes, pois chiches et lait de coco.','Mijoter 20 min.'] },
+  { id:'r9', nom:'Steak haché, haricots verts', profils:['bebe','enfant','adultes'], tempsMin:15,
+    adaptationBebe:'Haché fin sans sel, haricots coupés petits.',
+    ingredients:[{n:'Steaks hachés',q:'4',u:'pièces'},{n:'Haricots verts',q:'600',u:'g'},{n:'Échalote',q:'1',u:'pièce'}],
+    etapes:['Cuire les haricots verts à la vapeur.','Cuire les steaks à la poêle.','Servir ensemble.'] },
+  { id:'r10', nom:'Risotto aux champignons', profils:['enfant','adultes'], tempsMin:35,
+    adaptationBebe:'',
+    ingredients:[{n:'Riz arborio',q:'300',u:'g'},{n:'Champignons de Paris',q:'400',u:'g'},{n:'Bouillon de légumes',q:'1',u:'litre'},{n:'Parmesan',q:'60',u:'g'},{n:'Vin blanc',q:'100',u:'ml'}],
+    etapes:['Faire revenir le riz, déglacer au vin blanc.','Ajouter le bouillon louche par louche.','Incorporer champignons et parmesan.'] },
+  { id:'r11', nom:'Quiche lorraine, salade', profils:['bebe','enfant','adultes'], tempsMin:45,
+    adaptationBebe:'Un peu d’appareil bien cuit sans la pâte, avec un peu de salade.',
+    ingredients:[{n:'Pâte brisée',q:'1',u:'pièce'},{n:'Lardons',q:'200',u:'g'},{n:'Œufs',q:'4',u:'pièces'},{n:'Crème fraîche',q:'200',u:'ml'},{n:'Salade verte',q:'1',u:'pièce'}],
+    etapes:['Garnir la pâte de lardons.','Verser le mélange œufs-crème.','Cuire 35 min à 190°C.'] },
+  { id:'r12', nom:'Poisson pané maison, purée', profils:['bebe','enfant','adultes'], tempsMin:30,
+    adaptationBebe:'Poisson émietté sans panure, avec la purée.',
+    ingredients:[{n:'Filets de colin',q:'4',u:'pièces'},{n:'Chapelure',q:'100',u:'g'},{n:'Œuf',q:'1',u:'pièce'},{n:'Pommes de terre',q:'800',u:'g'},{n:'Beurre',q:'30',u:'g'}],
+    etapes:['Paner les filets (œuf puis chapelure).','Cuire à la poêle quelques minutes par face.','Servir avec la purée maison.'] },
+  { id:'r13', nom:'Wok de bœuf épicé aux légumes', profils:['enfant','adultes'], tempsMin:15,
+    adaptationBebe:'',
+    ingredients:[{n:'Émincé de bœuf',q:'400',u:'g'},{n:'Poivrons',q:'2',u:'pièces'},{n:'Carottes',q:'2',u:'pièces'},{n:'Sauce soja',q:'3',u:'c.à.s'},{n:'Gingembre',q:'1',u:'morceau'}],
+    etapes:['Saisir le bœuf à feu vif.','Ajouter les légumes émincés.','Assaisonner soja et gingembre.'] },
+  { id:'r14', nom:'Pizza maison', profils:['enfant','adultes'], tempsMin:20,
+    adaptationBebe:'',
+    ingredients:[{n:'Pâte à pizza',q:'1',u:'pièce'},{n:'Coulis de tomate',q:'150',u:'g'},{n:'Mozzarella',q:'200',u:'g'},{n:'Garniture au choix',q:'1',u:'portion'}],
+    etapes:['Étaler la pâte, napper de coulis.','Garnir au choix.','Cuire 12 min à 220°C.'] },
+  { id:'r15', nom:'Blanquette de veau', profils:['bebe','enfant','adultes'], tempsMin:80,
+    adaptationBebe:'Mixer viande et légumes avec un peu de sauce, sans sel.',
+    ingredients:[{n:'Veau à blanquette',q:'800',u:'g'},{n:'Carottes',q:'3',u:'pièces'},{n:'Champignons',q:'250',u:'g'},{n:'Crème fraîche',q:'150',u:'ml'},{n:'Riz',q:'300',u:'g'}],
+    etapes:['Cuire le veau 1h avec carottes et bouquet garni.','Ajouter les champignons 15 min avant la fin.','Lier à la crème, servir avec le riz.'] },
+  { id:'r16', nom:'Œufs brouillés, toast et fruits', profils:['bebe','enfant','adultes'], tempsMin:10,
+    adaptationBebe:'Œufs bien cuits écrasés, sans sel, pain émietté.',
+    ingredients:[{n:'Œufs',q:'6',u:'pièces'},{n:'Pain',q:'4',u:'tranches'},{n:'Beurre',q:'15',u:'g'},{n:'Fruits de saison',q:'4',u:'portions'}],
+    etapes:['Battre les œufs, cuire doucement en remuant.','Griller le pain.','Servir avec les fruits.'] },
+  { id:'r17', nom:'Poêlée jambon, pommes de terre, fromage', profils:['bebe','enfant','adultes'], tempsMin:15,
+    adaptationBebe:'Pommes de terre écrasées, jambon émincé fin, un peu de fromage fondu.',
+    ingredients:[{n:'Pommes de terre (déjà cuites)',q:'600',u:'g'},{n:'Jambon',q:'4',u:'tranches'},{n:'Emmental râpé',q:'100',u:'g'},{n:'Oignon',q:'1',u:'pièce'}],
+    etapes:['Faire revenir l’oignon et les pommes de terre en dés.','Ajouter le jambon coupé.','Parsemer de fromage, couvrir jusqu’à fonte.'] },
+  { id:'r18', nom:'Tortillas garnies (poulet, crudités)', profils:['enfant','adultes'], tempsMin:15,
+    adaptationBebe:'',
+    ingredients:[{n:'Tortillas de blé',q:'6',u:'pièces'},{n:'Blanc de poulet cuit',q:'300',u:'g'},{n:'Salade',q:'1',u:'pièce'},{n:'Tomates',q:'2',u:'pièces'},{n:'Fromage râpé',q:'80',u:'g'}],
+    etapes:['Réchauffer le poulet émincé.','Garnir les tortillas des ingrédients.','Rouler et servir.'] },
+];
+
+/* Petites icônes SVG (pas de dépendance externe) */
+const ICONS = {
+  chevronLeft:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>',
+  chevronRight:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>',
+  plus:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
+  x:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>',
+  check:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+  search:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>',
+  clock:'<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+  trash:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path></svg>',
+  cal:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
+  book:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>',
+  cart:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>',
+  minus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
+  printer:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>',
+};
+
+/* ============================================================ */
+/*  État & persistance (localStorage)                            */
+/* ============================================================ */
+let customRecipes = [];
+let weeks = {};
+try {
+  const saved = JSON.parse(localStorage.getItem('menus-famille-state') || '{}');
+  weeks = saved.weeks || {};
+  customRecipes = saved.customRecipes || [];
+} catch(e) { /* première utilisation */ }
+
+function persist(){
+  localStorage.setItem('menus-famille-state', JSON.stringify({ weeks, customRecipes }));
+}
+function allRecipes(){ return DEFAULT_RECIPES.concat(customRecipes); }
+function findRecipe(id){ return allRecipes().find(r => r.id === id); }
+function defaultWeek(){ return { enfantPresent:true, slots:{}, checked:{} }; }
+
+let weekOffset = 0;
+let tab = 'planning';
+
+/* ============================================================ */
+/*  Utilitaires date                                              */
+/* ============================================================ */
+function getMonday(date){
+  const d = new Date(date); const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff); d.setHours(0,0,0,0);
+  return d;
+}
+function addDays(date, n){ const d = new Date(date); d.setDate(d.getDate()+n); return d; }
+function weekKeyOf(monday){ return monday.toISOString().slice(0,10); }
+function shortDate(d){ return d.toLocaleDateString('fr-FR', { day:'numeric', month:'short' }); }
+function longDate(d){ return d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' }); }
+
+function currentMonday(){ return addDays(getMonday(new Date()), weekOffset*7); }
+function currentWeekDates(){ const m = currentMonday(); return DAY_CONFIG.map((_,i)=>addDays(m,i)); }
+function currentWeekKey(){ return weekKeyOf(currentMonday()); }
+function currentWeek(){ return weeks[currentWeekKey()] || defaultWeek(); }
+
+function updateWeek(updater){
+  const key = currentWeekKey();
+  weeks[key] = updater(weeks[key] || defaultWeek());
+  persist();
+}
+
+/* ============================================================ */
+/*  Rendu : dots & badge temps                                    */
+/* ============================================================ */
+function dotsHTML(profils, size){
+  size = size || 9;
+  return '<div class="dots">' + PROFILE_ORDER.map(p => {
+    const on = profils.includes(p);
+    return `<span class="dot ${on ? '' : 'off'}" title="${PROFILES[p].full}" style="width:${size}px;height:${size}px;${on ? `background:${PROFILES[p].color}` : ''}"></span>`;
+  }).join('') + '</div>';
+}
+function timeBadgeHTML(minutes){
+  if(!minutes) return '';
+  const quick = minutes <= QUICK_THRESHOLD;
+  return `<span class="time-badge ${quick?'quick':''}" title="${quick?'Plat rapide':''}">${ICONS.clock} ${minutes} min</span>`;
+}
+function profileChipsHTML(idPrefix, activeList){
+  return PROFILE_ORDER.map(p => {
+    const on = activeList.includes(p);
+    return `<button type="button" class="btn chip profile-filter-chip" id="${idPrefix}-${p}" data-p="${p}"
+      style="${on ? `background:${PROFILES[p].color};border-color:${PROFILES[p].color};color:#fff` : ''}">
+      <span class="dot" style="width:8px;height:8px;${on ? 'background:#fff' : `background:${PROFILES[p].color}`}"></span> ${PROFILES[p].label}
+    </button>`;
+  }).join('');
+}
+
+/* ============================================================ */
+/*  Rendu principal                                                */
+/* ============================================================ */
+function render(){
+  renderHeader();
+  renderTabs();
+  renderContent();
+}
+
+function renderHeader(){
+  const week = currentWeek();
+  const dates = currentWeekDates();
+  const filled = Object.values(week.slots||{}).filter(Boolean).length;
+  const total = DAY_CONFIG.reduce((a,d)=>a+d.slots.length,0);
+  document.getElementById('app-header').innerHTML = `
+    <div class="toggle-row">
+      <div>
+        <h1 class="disp">À table cette semaine</h1>
+        <p class="sub mono">${filled}/${total} repas planifiés</p>
+      </div>
+      <label class="switch-label" id="enfant-toggle-label">
+        <span>${PROFILES.enfant.full} présent·e</span>
+        <span class="switch ${week.enfantPresent?'on':''}" id="enfant-switch"><span class="knob"></span></span>
+      </label>
+    </div>
+    <div class="weeknav">
+      <button id="week-prev" aria-label="Semaine précédente">${ICONS.chevronLeft}</button>
+      <button class="label mono" id="week-today">Semaine du ${shortDate(dates[0])} au ${shortDate(dates[6])}</button>
+      <button id="week-next" aria-label="Semaine suivante">${ICONS.chevronRight}</button>
+    </div>
+  `;
+  document.getElementById('enfant-toggle-label').onclick = () => {
+    updateWeek(w => ({...w, enfantPresent: !w.enfantPresent}));
+    render();
+  };
+  document.getElementById('week-prev').onclick = () => { weekOffset--; render(); };
+  document.getElementById('week-next').onclick = () => { weekOffset++; render(); };
+  document.getElementById('week-today').onclick = () => { weekOffset = 0; render(); };
+}
+
+function renderTabs(){
+  const list = currentShoppingList();
+  const tabs = [
+    { id:'planning', label:'Planning', icon:ICONS.cal },
+    { id:'recettes', label:'Recettes', icon:ICONS.book },
+    { id:'courses', label:'Courses', icon:ICONS.cart, count: list.length },
+  ];
+  document.getElementById('app-tabs').innerHTML = tabs.map(t => `
+    <button data-tab="${t.id}" class="${tab===t.id?'active':''}">
+      ${t.icon} ${t.label} ${t.count ? `<span class="count mono">${t.count}</span>` : ''}
+    </button>
+  `).join('');
+  document.querySelectorAll('#app-tabs button').forEach(btn => {
+    btn.onclick = () => { tab = btn.dataset.tab; render(); };
+  });
+}
+
+function renderContent(){
+  const content = document.getElementById('app-content');
+  if(tab === 'planning') content.innerHTML = planningHTML();
+  else if(tab === 'recettes') content.innerHTML = recettesHTML();
+  else content.innerHTML = coursesHTML();
+
+  if(tab === 'planning') bindPlanningEvents();
+  else if(tab === 'recettes') bindRecettesEvents();
+  else bindCoursesEvents();
+}
+
+/* ---------------- Planning ---------------- */
+function planningHTML(){
+  const week = currentWeek();
+  const dates = currentWeekDates();
+  const days = DAY_CONFIG.map((day, dayIdx) => {
+    const slots = day.slots.map(slot => {
+      const slotId = `${dayIdx}_${slot}`;
+      const recipeId = week.slots?.[slotId];
+      const recipe = recipeId ? findRecipe(recipeId) : null;
+      if(recipe){
+        return `
+          <div class="slot-card">
+            <div class="slabel">${SLOT_LABEL[slot]}</div>
+            <button class="rname" data-view-recipe="${recipe.id}">${recipe.nom}</button>
+            <div style="margin-top:6px">${timeBadgeHTML(recipe.tempsMin)}</div>
+            <div class="slot-actions">
+              ${dotsHTML(recipe.profils)}
+              <div style="display:flex;gap:4px">
+                <button class="btn quiet" title="Changer" data-open-picker="${dayIdx}|${slot}">${ICONS.search}</button>
+                <button class="btn quiet" title="Retirer" style="color:var(--berry)" data-remove-slot="${dayIdx}|${slot}">${ICONS.x}</button>
+              </div>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="slot-card">
+          <div class="slabel">${SLOT_LABEL[slot]}</div>
+          <button class="empty-slot" data-open-picker="${dayIdx}|${slot}">${ICONS.plus} Choisir un plat</button>
+        </div>`;
+    }).join('');
+    return `
+      <div class="day-col">
+        <div class="day-title">
+          <div class="dname">${day.label}</div>
+          <div class="ddate">${shortDate(dates[dayIdx])}</div>
+        </div>
+        ${slots}
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="toolbar">
+      <button class="btn" id="export-calendar">${ICONS.printer} Exporter le calendrier</button>
+      <button class="btn" id="export-recipes-week">${ICONS.printer} Exporter les fiches recettes</button>
+    </div>
+    <div class="days-row">${days}</div>
+  `;
+}
+
+function bindPlanningEvents(){
+  document.querySelectorAll('[data-open-picker]').forEach(btn => {
+    btn.onclick = () => {
+      const [dayIdx, slot] = btn.dataset.openPicker.split('|');
+      openPickerModal(parseInt(dayIdx,10), slot);
+    };
+  });
+  document.querySelectorAll('[data-remove-slot]').forEach(btn => {
+    btn.onclick = () => {
+      const [dayIdx, slot] = btn.dataset.removeSlot.split('|');
+      const slotId = `${dayIdx}_${slot}`;
+      updateWeek(w => ({...w, slots:{...w.slots, [slotId]: null}}));
+      render();
+    };
+  });
+  document.querySelectorAll('[data-view-recipe]').forEach(btn => {
+    btn.onclick = () => openDetailModal(findRecipe(btn.dataset.viewRecipe));
+  });
+  document.getElementById('export-calendar').onclick = exportCalendarPrint;
+  document.getElementById('export-recipes-week').onclick = exportWeekRecipesPrint;
+}
+
+/* ---------------- Recettes ---------------- */
+let recettesSearch = '';
+let recettesQuick = false;
+let recettesProfiles = [];
+let recettesSubTab = 'mine'; // 'mine' | 'discover'
+
+function recettesHTML(){
+  return `
+    <div class="toolbar" style="margin-bottom:14px">
+      <button class="btn chip ${recettesSubTab==='mine'?'on':''}" id="subtab-mine">${ICONS.book} Mes recettes</button>
+      <button class="btn chip ${recettesSubTab==='discover'?'on':''}" id="subtab-discover">${ICONS.search} Découvrir en ligne</button>
+    </div>
+    <div id="recettes-sub-content"></div>
+  `;
+}
+function mineSectionHTML(){
+  return `
+    <div class="toolbar">
+      <div class="search-wrap">${ICONS.search}<input id="recettes-search" placeholder="Chercher une recette…" value="${recettesSearch}"></div>
+      <button class="btn chip ${recettesQuick?'on':''}" id="recettes-quick">${ICONS.clock} Rapide (≤${QUICK_THRESHOLD} min)</button>
+      <button class="btn primary" id="recettes-add">${ICONS.plus} Nouvelle recette</button>
+    </div>
+    <div class="toolbar" style="margin-top:-6px">
+      <span class="mono" style="font-size:11px;color:var(--ink-soft);text-transform:uppercase;align-self:center">Convient à :</span>
+      ${profileChipsHTML('recettes-filter', recettesProfiles)}
+      ${recettesProfiles.length ? `<button class="btn quiet" id="recettes-filter-clear" style="font-size:12px">${ICONS.x} Effacer</button>` : ''}
+    </div>
+    <div class="recipe-grid" id="recettes-grid"></div>
+  `;
+}
+function recettesGridHTML(){
+  const filtered = allRecipes()
+    .filter(r => r.nom.toLowerCase().includes(recettesSearch.toLowerCase()))
+    .filter(r => !recettesQuick || (r.tempsMin && r.tempsMin <= QUICK_THRESHOLD))
+    .filter(r => recettesProfiles.every(p => r.profils.includes(p)));
+  if(filtered.length === 0) return `<p style="color:var(--ink-soft);font-size:13px">Aucune recette ne correspond. Essayez un autre mot, ou ajoutez-la.</p>`;
+  return filtered.map(r => `
+    <div class="recipe-card">
+      <button class="rname" style="background:none;border:none;padding:0;text-align:left;width:100%" data-view-recipe="${r.id}">
+        <div class="rname">${r.nom}</div>
+        <div class="meta">${dotsHTML(r.profils)}${timeBadgeHTML(r.tempsMin)}</div>
+      </button>
+      ${r.isCustom ? `<button class="btn quiet" style="margin-top:8px;color:var(--berry);font-size:11.5px" data-delete-recipe="${r.id}">${ICONS.trash} Supprimer</button>` : ''}
+    </div>
+  `).join('');
+}
+function bindMineEvents(){
+  const grid = document.getElementById('recettes-grid');
+  const paint = () => {
+    grid.innerHTML = recettesGridHTML();
+    grid.querySelectorAll('[data-view-recipe]').forEach(btn => btn.onclick = () => openDetailModal(findRecipe(btn.dataset.viewRecipe)));
+    grid.querySelectorAll('[data-delete-recipe]').forEach(btn => btn.onclick = () => {
+      customRecipes = customRecipes.filter(r => r.id !== btn.dataset.deleteRecipe);
+      persist(); paint(); renderTabs();
+    });
+  };
+  paint();
+  document.getElementById('recettes-search').oninput = (e) => { recettesSearch = e.target.value; paint(); };
+  document.getElementById('recettes-quick').onclick = (e) => {
+    recettesQuick = !recettesQuick;
+    e.target.classList.toggle('on', recettesQuick);
+    paint();
+  };
+  document.querySelectorAll('.profile-filter-chip').forEach(chip => {
+    chip.onclick = () => {
+      const p = chip.dataset.p;
+      recettesProfiles = recettesProfiles.includes(p) ? recettesProfiles.filter(x => x !== p) : [...recettesProfiles, p];
+      renderRecettesSub();
+    };
+  });
+  const clearBtn = document.getElementById('recettes-filter-clear');
+  if(clearBtn) clearBtn.onclick = () => { recettesProfiles = []; renderRecettesSub(); };
+  document.getElementById('recettes-add').onclick = () => openRecipeFormModal();
+}
+
+function renderRecettesSub(){
+  const el = document.getElementById('recettes-sub-content');
+  if(!el) return;
+  if(recettesSubTab === 'mine'){ el.innerHTML = mineSectionHTML(); bindMineEvents(); }
+  else { el.innerHTML = discoverSectionHTML(); bindDiscoverEvents(); }
+}
+function bindRecettesEvents(){
+  renderRecettesSub();
+  document.getElementById('subtab-mine').onclick = () => { recettesSubTab = 'mine'; renderContent(); };
+  document.getElementById('subtab-discover').onclick = () => { recettesSubTab = 'discover'; renderContent(); };
+}
+
+/* ---------------- Découvrir en ligne (TheMealDB) ---------------- */
+let discoverQuery = '';
+let discoverResults = [];
+let discoverStatus = 'idle'; // idle | loading | error | done
+
+async function mealDbSearch(name){
+  const res = await fetch(`https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(name)}`);
+  const data = await res.json();
+  return data.meals || [];
+}
+async function mealDbRandom(){
+  const res = await fetch('https://www.themealdb.com/api/json/v1/1/random.php');
+  const data = await res.json();
+  return data.meals || [];
+}
+function mealToDraft(meal){
+  const ingredients = [];
+  for(let i=1;i<=20;i++){
+    const n = meal[`strIngredient${i}`];
+    const measure = meal[`strMeasure${i}`] || '';
+    if(n && n.trim()){
+      const m = measure.trim().match(/^([0-9]+(?:[.,\/][0-9]+)?)\s*(.*)$/);
+      ingredients.push(m ? { n: n.trim(), q: m[1], u: m[2] } : { n: n.trim(), q:'', u: measure.trim() });
+    }
+  }
+  const etapes = (meal.strInstructions || '').split(/\r?\n+/).map(s => s.trim()).filter(Boolean);
+  return {
+    nom: meal.strMeal,
+    tempsMin: null,
+    profils: ['adultes'],
+    adaptationBebe: '',
+    ingredients,
+    etapes: etapes.length ? etapes : [(meal.strInstructions || '').trim()],
+    thumb: meal.strMealThumb,
+    category: meal.strCategory,
+    area: meal.strArea,
+  };
+}
+function discoverSectionHTML(){
+  return `
+    <div class="toolbar">
+      <div class="search-wrap">${ICONS.search}<input id="discover-search" placeholder="Chercher un plat (en anglais, ex. chicken curry)…" value="${discoverQuery}"></div>
+      <button class="btn" id="discover-go">Rechercher</button>
+      <button class="btn" id="discover-random">🎲 Suggestion au hasard</button>
+    </div>
+    <p class="mono" style="font-size:11px;color:var(--ink-soft);margin-bottom:14px">
+      Résultats fournis par TheMealDB, une base ouverte (en anglais). Vous pourrez traduire, adapter et compléter (adaptation bébé, temps de préparation) avant d’ajouter une recette à votre livre.
+    </p>
+    <div id="discover-grid"></div>
+  `;
+}
+function discoverGridHTML(){
+  if(discoverStatus === 'loading') return `<p style="font-size:13px;color:var(--ink-soft)">Recherche en cours…</p>`;
+  if(discoverStatus === 'error') return `<p style="font-size:13px;color:var(--berry)">Impossible de contacter la banque de recettes en ligne. Vérifiez votre connexion et réessayez.</p>`;
+  if(discoverStatus === 'idle') return `<p style="font-size:13px;color:var(--ink-soft)">Cherchez un plat par son nom (en anglais), ou tentez une suggestion au hasard.</p>`;
+  if(discoverResults.length === 0) return `<p style="font-size:13px;color:var(--ink-soft)">Aucun résultat pour cette recherche.</p>`;
+  return `<div class="recipe-grid">${discoverResults.map(meal => `
+    <div class="recipe-card">
+      <img src="${meal.strMealThumb}/preview" alt="" style="width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:8px">
+      <button class="rname" style="background:none;border:none;padding:0;text-align:left;width:100%" data-view-meal="${meal.idMeal}">
+        <div class="rname">${meal.strMeal}</div>
+        <div class="meta mono" style="font-size:11px;color:var(--ink-soft)">${meal.strCategory || ''}${meal.strArea ? ' · ' + meal.strArea : ''}</div>
+      </button>
+    </div>
+  `).join('')}</div>`;
+}
+function bindDiscoverEvents(){
+  const grid = document.getElementById('discover-grid');
+  const paint = () => {
+    grid.innerHTML = discoverGridHTML();
+    grid.querySelectorAll('[data-view-meal]').forEach(btn => {
+      btn.onclick = () => {
+        const meal = discoverResults.find(m => m.idMeal === btn.dataset.viewMeal);
+        if(meal) openImportedMealModal(meal);
+      };
+    });
+  };
+  paint();
+  const runSearch = async () => {
+    if(!discoverQuery.trim()) return;
+    discoverStatus = 'loading'; paint();
+    try {
+      discoverResults = await mealDbSearch(discoverQuery.trim());
+      discoverStatus = 'done';
+    } catch(e) { discoverStatus = 'error'; }
+    paint();
+  };
+  document.getElementById('discover-search').oninput = (e) => { discoverQuery = e.target.value; };
+  document.getElementById('discover-search').onkeydown = (e) => { if(e.key === 'Enter') runSearch(); };
+  document.getElementById('discover-go').onclick = runSearch;
+  document.getElementById('discover-random').onclick = async () => {
+    discoverStatus = 'loading'; paint();
+    try {
+      discoverResults = await mealDbRandom();
+      discoverStatus = 'done';
+    } catch(e) { discoverStatus = 'error'; }
+    paint();
+  };
+}
+function openImportedMealModal(meal){
+  const draft = mealToDraft(meal);
+  openModal(`
+    <div class="modal-head" style="align-items:flex-start">
+      <h2 style="padding-right:10px">${draft.nom}</h2>
+      <button class="close-x" id="import-close">${ICONS.x}</button>
+    </div>
+    <img src="${draft.thumb}/preview" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:12px">
+    <p class="mono" style="font-size:11px;color:var(--ink-soft);margin-bottom:14px">${draft.category || ''}${draft.area ? ' · ' + draft.area : ''} · recette en anglais, à traduire si besoin</p>
+    <h3 class="section">Ingrédients</h3>
+    <ul>${draft.ingredients.map(i => `<li>${i.q} ${i.u} ${i.n}</li>`).join('')}</ul>
+    <h3 class="section">Préparation</h3>
+    <ol>${draft.etapes.map(s => `<li>${s}</li>`).join('')}</ol>
+    <div class="form-actions"><button class="btn primary" id="import-add">${ICONS.plus} Ajouter à mes recettes</button></div>
+  `, true);
+  document.getElementById('import-close').onclick = closeModal;
+  document.getElementById('import-add').onclick = () => openRecipeFormModal(draft);
+}
+
+/* ---------------- Courses ---------------- */
+function currentShoppingList(){
+  const week = currentWeek();
+  const map = {};
+  Object.values(week.slots || {}).forEach(recipeId => {
+    if(!recipeId) return;
+    const recipe = findRecipe(recipeId);
+    if(!recipe) return;
+    recipe.ingredients.forEach(ing => {
+      const key = `${ing.n.toLowerCase()}|${ing.u||''}`;
+      if(!map[key]) map[key] = { key, n:ing.n, u:ing.u, q:0, extra:[] };
+      const num = parseFloat(String(ing.q).replace(',','.'));
+      if(!isNaN(num)) map[key].q += num; else map[key].extra.push(ing.q);
+    });
+  });
+  return Object.values(map).sort((a,b) => a.n.localeCompare(b.n,'fr'));
+}
+function coursesHTML(){
+  const list = currentShoppingList();
+  const week = currentWeek();
+  if(list.length === 0){
+    return `<div class="empty-state">${ICONS.cart}<p style="font-size:14px;margin-top:10px">Aucun ingrédient pour l’instant. Ajoutez des plats au planning pour générer la liste.</p></div>`;
+  }
+  const remaining = list.filter(i => !week.checked?.[i.key]).length;
+  return `
+    <div class="toolbar">
+      <button class="btn" id="export-courses">${ICONS.printer} Exporter la liste de courses</button>
+    </div>
+    <p class="mono" style="font-size:11px;color:var(--ink-soft);text-transform:uppercase;margin-bottom:12px">${remaining} article${remaining!==1?'s':''} à prendre</p>
+    <div id="courses-list">${list.map(item => courseItemHTML(item, week)).join('')}</div>
+  `;
+}
+function courseItemHTML(item, week){
+  const checked = !!week.checked?.[item.key];
+  const qtyLabel = [item.q>0 ? `${Math.round(item.q*100)/100} ${item.u||''}`.trim() : null, ...item.extra].filter(Boolean).join(' + ');
+  return `
+    <label class="course-item ${checked?'checked':''}" data-toggle-check="${item.key}">
+      <span class="course-check">${checked?ICONS.check:''}</span>
+      <span class="cname">${item.n}</span>
+      ${qtyLabel ? `<span class="cqty">${qtyLabel}</span>` : ''}
+    </label>`;
+}
+function bindCoursesEvents(){
+  const exportBtn = document.getElementById('export-courses');
+  if(exportBtn) exportBtn.onclick = exportShoppingListPrint;
+  document.querySelectorAll('[data-toggle-check]').forEach(el => {
+    el.onclick = () => {
+      const key = el.dataset.toggleCheck;
+      updateWeek(w => ({...w, checked:{...w.checked, [key]: !w.checked?.[key]}}));
+      renderContent(); renderTabs();
+    };
+  });
+}
+
+/* ============================================================ */
+/*  Modales                                                        */
+/* ============================================================ */
+function openModal(html, wide){
+  document.getElementById('modal-layer').innerHTML = `
+    <div class="overlay" id="modal-overlay">
+      <div class="modal ${wide?'wide':''}" id="modal-box">${html}</div>
+    </div>`;
+  document.getElementById('modal-overlay').onclick = (e) => { if(e.target.id === 'modal-overlay') closeModal(); };
+}
+function closeModal(){ document.getElementById('modal-layer').innerHTML = ''; }
+
+/* --- Sélecteur de plat --- */
+let pickerCtx = null; // { dayIdx, slot }
+let pickerSearch = '';
+let pickerQuick = false;
+let pickerProfiles = [];
+
+function openPickerModal(dayIdx, slot){
+  pickerCtx = { dayIdx, slot };
+  pickerSearch = ''; pickerQuick = false; pickerProfiles = [];
+  openModal(`
+    <div class="modal-head"><h2>Choisir un plat</h2><button class="close-x" id="picker-close">${ICONS.x}</button></div>
+    <div class="toolbar" style="margin-bottom:8px">
+      <div class="search-wrap" style="flex:1"><span>${ICONS.search}</span><input id="picker-search" autofocus placeholder="Chercher…"></div>
+      <button class="btn chip" id="picker-quick">${ICONS.clock} Rapide</button>
+    </div>
+    <div class="toolbar" style="margin-bottom:12px" id="picker-profile-chips">
+      <span class="mono" style="font-size:11px;color:var(--ink-soft);text-transform:uppercase;align-self:center">Convient à :</span>
+      ${profileChipsHTML('picker-filter', pickerProfiles)}
+    </div>
+    <div id="picker-list"></div>
+  `);
+  document.getElementById('picker-close').onclick = closeModal;
+  paintPickerList();
+  document.getElementById('picker-search').oninput = (e) => { pickerSearch = e.target.value; paintPickerList(); };
+  document.getElementById('picker-quick').onclick = (e) => { pickerQuick = !pickerQuick; e.target.classList.toggle('on', pickerQuick); paintPickerList(); };
+  bindPickerProfileChips();
+}
+function bindPickerProfileChips(){
+  document.querySelectorAll('#picker-profile-chips .profile-filter-chip').forEach(chip => {
+    chip.onclick = () => {
+      const p = chip.dataset.p;
+      pickerProfiles = pickerProfiles.includes(p) ? pickerProfiles.filter(x => x !== p) : [...pickerProfiles, p];
+      document.getElementById('picker-profile-chips').innerHTML = `
+        <span class="mono" style="font-size:11px;color:var(--ink-soft);text-transform:uppercase;align-self:center">Convient à :</span>
+        ${profileChipsHTML('picker-filter', pickerProfiles)}`;
+      bindPickerProfileChips();
+      paintPickerList();
+    };
+  });
+}
+function paintPickerList(){
+  const week = currentWeek();
+  const present = ['bebe','adultes', ...(week.enfantPresent ? ['enfant'] : [])];
+  const filtered = allRecipes()
+    .filter(r => r.nom.toLowerCase().includes(pickerSearch.toLowerCase()))
+    .filter(r => !pickerQuick || (r.tempsMin && r.tempsMin <= QUICK_THRESHOLD))
+    .filter(r => pickerProfiles.every(p => r.profils.includes(p)));
+  const sorted = filtered
+    .map(r => ({ r, score: present.filter(p => r.profils.includes(p)).length }))
+    .sort((a,b) => b.score - a.score || a.r.nom.localeCompare(b.r.nom,'fr'))
+    .map(x => x.r);
+  const list = document.getElementById('picker-list');
+  if(sorted.length === 0){ list.innerHTML = `<p style="font-size:13px;color:var(--ink-soft)">Aucune recette trouvée.</p>`; return; }
+  list.innerHTML = sorted.map(r => {
+    const fullMatch = present.every(p => r.profils.includes(p));
+    return `
+      <div class="picker-row">
+        <button class="rname" data-view="${r.id}">
+          <div>${r.nom}</div>
+          ${fullMatch ? '<div class="fullmatch">Convient à tous les présents</div>' : ''}
+        </button>
+        ${timeBadgeHTML(r.tempsMin)}
+        ${dotsHTML(r.profils)}
+        <button class="btn primary" style="padding:5px 10px;font-size:12px" data-pick="${r.id}">Choisir</button>
+      </div>`;
+  }).join('');
+  list.querySelectorAll('[data-view]').forEach(b => b.onclick = () => openDetailModal(findRecipe(b.dataset.view)));
+  list.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+    const slotId = `${pickerCtx.dayIdx}_${pickerCtx.slot}`;
+    updateWeek(w => ({...w, slots:{...w.slots, [slotId]: b.dataset.pick}}));
+    closeModal(); render();
+  });
+}
+
+/* --- Fiche détail --- */
+function openDetailModal(recipe){
+  if(!recipe) return;
+  openModal(`
+    <div class="modal-head" style="align-items:flex-start">
+      <h2 style="padding-right:10px">${recipe.nom}</h2>
+      <button class="close-x" id="detail-close">${ICONS.x}</button>
+    </div>
+    <div style="margin:10px 0 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      ${dotsHTML(recipe.profils, 11)} ${timeBadgeHTML(recipe.tempsMin)}
+    </div>
+    ${recipe.adaptationBebe ? `<div class="adapt-box"><strong style="color:var(--sky)">Pour ${PROFILES.bebe.label} : </strong>${recipe.adaptationBebe}</div>` : ''}
+    <h3 class="section">Ingrédients</h3>
+    <ul>${recipe.ingredients.map(i => `<li>${i.q} ${i.u} ${i.n}</li>`).join('')}</ul>
+    <h3 class="section">Préparation</h3>
+    <ol>${recipe.etapes.map(s => `<li>${s}</li>`).join('')}</ol>
+    <div class="form-actions"><button class="btn" id="detail-export">${ICONS.printer} Imprimer cette fiche</button></div>
+  `, true);
+  document.getElementById('detail-close').onclick = closeModal;
+  document.getElementById('detail-export').onclick = () => exportRecipesPrint([recipe], recipe.nom);
+}
+
+/* --- Formulaire nouvelle recette (draft optionnel = recette importée à compléter) --- */
+function openRecipeFormModal(draft){
+  let formProfils = draft ? [...draft.profils] : ['adultes'];
+  openModal(`
+    <div class="modal-head"><h2>${draft ? 'Compléter la recette importée' : 'Nouvelle recette'}</h2><button class="close-x" id="form-close">${ICONS.x}</button></div>
+    <label class="field-label">Nom du plat</label>
+    <input id="f-nom" placeholder="ex. Curry de lentilles" style="margin-bottom:12px" value="${draft ? draft.nom.replace(/"/g,'&quot;') : ''}">
+    <label class="field-label">Temps de préparation (minutes)</label>
+    <input id="f-temps" type="number" min="1" placeholder="ex. 20" style="margin-bottom:12px;max-width:120px" value="${draft && draft.tempsMin ? draft.tempsMin : ''}">
+    <label class="field-label">Convient à</label>
+    <div class="chip-row" id="f-profils">
+      ${PROFILE_ORDER.map(p => `<button type="button" class="profile-chip" data-p="${p}">${PROFILES[p].label}</button>`).join('')}
+    </div>
+    <div id="f-adapt-wrap" style="display:none">
+      <label class="field-label">Adaptation pour ${PROFILES.bebe.label}</label>
+      <input id="f-adapt" placeholder="ex. mixer sans sel" style="margin-bottom:12px" value="${draft && draft.adaptationBebe ? draft.adaptationBebe.replace(/"/g,'&quot;') : ''}">
+    </div>
+    <label class="field-label">Ingrédients</label>
+    <div id="f-ingredients"></div>
+    <button type="button" class="btn" id="f-add-ing" style="border-style:dashed;margin-bottom:14px">${ICONS.plus} Ajouter un ingrédient</button>
+    <label class="field-label">Préparation (une étape par ligne)</label>
+    <textarea id="f-etapes" rows="4" placeholder="Faire revenir…&#10;Ajouter…&#10;Cuire 20 min…" style="margin-bottom:14px">${draft ? draft.etapes.join('\n') : ''}</textarea>
+    <p class="error-msg" id="f-error" style="display:none"></p>
+    <div class="form-actions">
+      <button class="btn" id="f-cancel">Annuler</button>
+      <button class="btn primary" id="f-save">Enregistrer la recette</button>
+    </div>
+  `, true);
+
+  const ingWrap = document.getElementById('f-ingredients');
+  function addIngRow(prefill){
+    const row = document.createElement('div');
+    row.className = 'form-row';
+    row.innerHTML = `
+      <input placeholder="Ingrédient" class="f-ing-n" style="flex:3" value="${prefill ? prefill.n.replace(/"/g,'&quot;') : ''}">
+      <input placeholder="Qté" class="f-ing-q" style="flex:1" value="${prefill ? prefill.q.replace(/"/g,'&quot;') : ''}">
+      <input placeholder="Unité" class="f-ing-u" style="flex:1" value="${prefill ? prefill.u.replace(/"/g,'&quot;') : ''}">
+      <button type="button" class="btn quiet" style="color:var(--berry)">${ICONS.minus}</button>
+    `;
+    row.querySelector('button').onclick = () => row.remove();
+    ingWrap.appendChild(row);
+  }
+  if(draft && draft.ingredients.length){ draft.ingredients.forEach(addIngRow); }
+  else { addIngRow(); }
+  document.getElementById('f-add-ing').onclick = () => addIngRow();
+
+  document.querySelectorAll('#f-profils .profile-chip').forEach(chip => {
+    const p = chip.dataset.p;
+    if(formProfils.includes(p)){ chip.classList.add('on'); chip.style.background = PROFILES[p].color; chip.style.borderColor = PROFILES[p].color; chip.style.color = '#fff'; }
+    chip.onclick = () => {
+      if(formProfils.includes(p)){ formProfils = formProfils.filter(x => x !== p); chip.classList.remove('on'); chip.style.background=''; chip.style.borderColor=''; chip.style.color=''; }
+      else { formProfils.push(p); chip.classList.add('on'); chip.style.background = PROFILES[p].color; chip.style.borderColor = PROFILES[p].color; chip.style.color = '#fff'; }
+      document.getElementById('f-adapt-wrap').style.display = formProfils.includes('bebe') ? 'block' : 'none';
+    };
+  });
+  document.getElementById('f-adapt-wrap').style.display = formProfils.includes('bebe') ? 'block' : 'none';
+
+  document.getElementById('form-close').onclick = closeModal;
+  document.getElementById('f-cancel').onclick = closeModal;
+  document.getElementById('f-save').onclick = () => {
+    const nom = document.getElementById('f-nom').value.trim();
+    const errorEl = document.getElementById('f-error');
+    const rows = Array.from(ingWrap.querySelectorAll('.form-row')).map(row => ({
+      n: row.querySelector('.f-ing-n').value.trim(),
+      q: row.querySelector('.f-ing-q').value.trim(),
+      u: row.querySelector('.f-ing-u').value.trim(),
+    })).filter(r => r.n);
+    if(!nom){ errorEl.textContent = 'Donnez un nom à la recette.'; errorEl.style.display='block'; return; }
+    if(rows.length === 0){ errorEl.textContent = 'Ajoutez au moins un ingrédient.'; errorEl.style.display='block'; return; }
+    const tempsMin = parseInt(document.getElementById('f-temps').value, 10) || null;
+    const adaptationBebe = formProfils.includes('bebe') ? document.getElementById('f-adapt').value.trim() : '';
+    const etapes = document.getElementById('f-etapes').value.split('\n').map(s => s.trim()).filter(Boolean);
+    customRecipes.push({ id:`c${Date.now()}`, isCustom:true, nom, profils:formProfils, tempsMin, adaptationBebe, ingredients:rows, etapes });
+    persist();
+    closeModal();
+    render();
+  };
+}
+
+/* ============================================================ */
+/*  Exports imprimables                                            */
+/* ============================================================ */
+function triggerPrint(title, html){
+  const prevTitle = document.title;
+  document.title = title;
+  document.getElementById('print-area').innerHTML = html;
+  document.body.classList.add('printing');
+  window.onafterprint = () => {
+    document.body.classList.remove('printing');
+    document.title = prevTitle;
+    window.onafterprint = null;
+  };
+  setTimeout(() => window.print(), 50);
+}
+
+function exportCalendarPrint(){
+  const dates = currentWeekDates();
+  const week = currentWeek();
+  const days = DAY_CONFIG.map((day, dayIdx) => {
+    const slots = day.slots.map(slot => {
+      const recipeId = week.slots?.[`${dayIdx}_${slot}`];
+      const recipe = recipeId ? findRecipe(recipeId) : null;
+      return `<div class="pdslot">${SLOT_LABEL[slot]} : ${recipe ? recipe.nom : '—'}</div>`;
+    }).join('');
+    return `<div class="print-day"><div class="pdname">${longDate(dates[dayIdx])}</div>${slots}</div>`;
+  }).join('');
+  triggerPrint('Calendrier de la semaine', `
+    <div class="print-doc">
+      <h1>Menus de la semaine</h1>
+      <div class="print-sub">Du ${shortDate(dates[0])} au ${shortDate(dates[6])} — ${week.enfantPresent ? PROFILES.enfant.full + ' présent·e' : PROFILES.enfant.full + ' absent·e'}</div>
+      <div class="print-cal">${days}</div>
+    </div>
+  `);
+}
+
+function exportWeekRecipesPrint(){
+  const week = currentWeek();
+  const ids = [...new Set(Object.values(week.slots || {}).filter(Boolean))];
+  const recipesToPrint = ids.map(findRecipe).filter(Boolean);
+  if(recipesToPrint.length === 0){ alert('Aucun plat planifié cette semaine pour l’instant.'); return; }
+  exportRecipesPrint(recipesToPrint, 'Fiches recettes de la semaine');
+}
+
+function exportRecipesPrint(recipesToPrint, title){
+  const cards = recipesToPrint.map(r => `
+    <div class="print-recipe">
+      <h2>${r.nom}</h2>
+      <div class="print-sub">Convient à : ${r.profils.map(p => PROFILES[p].label).join(', ')}${r.tempsMin ? ` · ${r.tempsMin} min` : ''}</div>
+      ${r.adaptationBebe ? `<div class="padapt"><strong>Pour ${PROFILES.bebe.label} : </strong>${r.adaptationBebe}</div>` : ''}
+      <h3 class="section" style="font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;color:#555">Ingrédients</h3>
+      <ul>${r.ingredients.map(i => `<li>${i.q} ${i.u} ${i.n}</li>`).join('')}</ul>
+      <h3 class="section" style="font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;color:#555">Préparation</h3>
+      <ol>${r.etapes.map(s => `<li>${s}</li>`).join('')}</ol>
+    </div>
+  `).join('');
+  triggerPrint(title, `<div class="print-doc">${cards}</div>`);
+}
+
+function exportShoppingListPrint(){
+  const list = currentShoppingList();
+  const dates = currentWeekDates();
+  if(list.length === 0){ alert('La liste de courses est vide pour cette semaine.'); return; }
+  const items = list.map(item => {
+    const qtyLabel = [item.q>0 ? `${Math.round(item.q*100)/100} ${item.u||''}`.trim() : null, ...item.extra].filter(Boolean).join(' + ');
+    return `<div class="print-course-item"><span class="print-checkbox"></span><span style="flex:1">${item.n}</span><span>${qtyLabel}</span></div>`;
+  }).join('');
+  triggerPrint('Liste de courses', `
+    <div class="print-doc">
+      <h1>Liste de courses</h1>
+      <div class="print-sub">Semaine du ${shortDate(dates[0])} au ${shortDate(dates[6])}</div>
+      ${items}
+    </div>
+  `);
+}
+
+/* ============================================================ */
+render();
+</script>
+</body>
+</html>
